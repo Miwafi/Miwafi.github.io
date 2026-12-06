@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="WafiLog 的 MIDI 归档页面，自动索引 midiarchives 目录下的 MIDI 文件，在线解析曲目信息并支持下载。">
+<title>MIDI 归档 — WafiLog</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #fff;
+    color: #111;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 0;
+    text-align: center;
+  }
+  .site-title {
+    display: inline-block;
+    background: #111;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 10px 28px;
+    text-decoration: none;
+    transition: opacity .2s;
+  }
+  .site-title:hover { opacity: .8; }
+  nav {
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    font-size: 14px;
+  }
+  nav a {
+    color: #888;
+    text-decoration: none;
+    padding: 6px 16px;
+    transition: color .2s;
+  }
+  nav a:hover { color: #111; }
+  nav a.active { color: #111; font-weight: 600; }
+
+  /* Main */
+  main {
+    flex: 1;
+    padding: 56px 0 80px;
+  }
+
+  /* Page title */
+  .page-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #111;
+    letter-spacing: .5px;
+    margin: 0 0 12px;
+  }
+  .page-desc {
+    font-size: 14px;
+    color: #888;
+    line-height: 1.7;
+    margin-bottom: 40px;
+  }
+  .page-desc code {
+    background: #f5f5f5;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 12px;
+    color: #666;
+  }
+
+  /* Stats */
+  .midi-stats {
+    font-size: 12px;
+    color: #bbb;
+    letter-spacing: .3px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eee;
+  }
+
+  /* List */
+  .midi-item {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid #f0f0f0;
+    transition: border-color .2s;
+  }
+  .midi-item:hover { border-bottom-color: #ddd; }
+  .midi-item:last-child { border-bottom: none; }
+
+  .midi-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .midi-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .midi-file {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #bbb;
+    word-break: break-all;
+    font-variant-numeric: tabular-nums;
+  }
+  .midi-meta {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: #999;
+  }
+  .midi-meta .midi-error { color: #c66; }
+
+  .midi-download {
+    flex-shrink: 0;
+    display: inline-block;
+    padding: 8px 20px;
+    font-size: 12px;
+    color: #111;
+    text-decoration: none;
+    border: 1px solid #ddd;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .midi-download:hover {
+    background: #111;
+    color: #fff;
+    border-color: #111;
+  }
+
+  /* Empty / error */
+  .midi-empty {
+    padding: 56px 0;
+    text-align: center;
+    font-size: 14px;
+    color: #bbb;
+    line-height: 2;
+  }
+  .midi-empty code {
+    background: #f5f5f5;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 12px;
+    color: #666;
+  }
+  .midi-empty a { color: #888; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 32px 0 80px;
+    font-size: 12px;
+    color: #ccc;
+    border-top: 1px solid #f5f5f5;
+  }
+
+  /* Mobile */
+  @media (max-width: 520px) {
+    header { padding-top: 32px; }
+    .container { padding: 0 16px; }
+    main { padding-top: 40px; }
+    .page-title { font-size: 22px; }
+    .midi-item {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .midi-download { text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="/" class="site-title">WAFILOG</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/archives/">归档</a>
+    <a href="/midi/" class="active">MIDI</a>
+    <a href="/friends/">友链</a>
+  </nav>
+</header>
+
+<main class="container">
+  <h1 class="page-title">MIDI 归档</h1>
+  <div class="midi-stats" id="midiStats">正在载入…</div>
+  <div id="midiRoot"></div>
+</main>
+
+<footer class="container">
+  WafiLog
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var REPO = 'Miwafi/Miwafi.github.io';
+  var BRANCH = 'main';
+  var DIR = 'midiarchives';
+  var MIDI_RE = /\.(mid|midi|kar|rmi)$/i;
+  var CACHE_KEY = 'wafilog-midi-tree-v1';
+  var CACHE_TTL = 5 * 60 * 1000;
+
+  var root = document.getElementById('midiRoot');
+  var statsEl = document.getElementById('midiStats');
+
+  /* ---------- 工具函数 ---------- */
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function formatSize(bytes) {
+    if (typeof bytes !== 'number') return '—';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+  }
+
+  function formatDuration(seconds) {
+    if (!isFinite(seconds) || seconds <= 0) return null;
+    var total = Math.round(seconds);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function encodePath(path) {
+    return path.split('/').map(encodeURIComponent).join('/');
+  }
+
+  function sortFiles(files) {
+    return files.sort(function (a, b) {
+      return a.path.localeCompare(b.path, 'zh-Hans-CN', { numeric: true });
+    });
+  }
+
+  /* ---------- 获取文件列表（GitHub API） ---------- */
+
+  function fetchTree() {
+    var api = 'https://api.github.com/repos/' + REPO + '/git/trees/' + BRANCH + '?recursive=1';
+    return fetch(api, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('GitHub API ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.tree)) throw new Error('响应格式异常');
+        var files = data.tree.filter(function (item) {
+          return item.type === 'blob' &&
+            item.path &&
+            item.path.indexOf(DIR + '/') === 0 &&
+            MIDI_RE.test(item.path);
+        }).map(function (item) {
+          return { path: item.path, size: item.size || 0 };
+        });
+        sortFiles(files);
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ time: Date.now(), files: files }));
+        } catch (e) { /* 忽略缓存写入失败 */ }
+        return files;
+      });
+  }
+
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; }
+  }
+
+  /* ---------- 本地目录兜底扫描（本地静态服务器） ---------- */
+
+  function scanLocal() {
+    return scanDir('../' + DIR + '/', '', 2);
+  }
+
+  function scanDir(dirUrl, prefix, depth) {
+    return fetch(dirUrl, { headers: { Accept: 'text/html' } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var anchors = Array.prototype.slice.call(doc.querySelectorAll('a[href]'));
+        var files = [];
+        var subTasks = [];
+
+        anchors.forEach(function (a) {
+          var href = a.getAttribute('href');
+          if (!href || href.charAt(0) === '#' || href.charAt(0) === '/' ||
+              href.indexOf('://') !== -1 || href.indexOf('?') !== -1) return;
+          if (href === '../' || href === '..') return;
+
+          var decoded;
+          try { decoded = decodeURIComponent(href); } catch (e) { return; }
+
+          if (decoded.slice(-1) === '/') {
+            if (depth > 0) {
+              subTasks.push(scanDir(dirUrl + href, prefix + decoded, depth - 1));
+            }
+            return;
+          }
+          if (MIDI_RE.test(decoded)) {
+            files.push({ path: DIR + '/' + prefix + decoded, size: null });
+          }
+        });
+
+        return Promise.all(subTasks).then(function (lists) {
+          lists.forEach(function (list) { files = files.concat(list); });
+          return sortFiles(files);
+        });
+      });
+  }
+
+  function loadFiles() {
+    var cached = readCache();
+    if (cached && cached.files && cached.files.length && Date.now() - cached.time < CACHE_TTL) {
+      return Promise.resolve({ files: cached.files, source: 'github' });
+    }
+
+    return fetchTree()
+      .then(function (files) {
+        if (files.length) return { files: files, source: 'github' };
+        // 仓库里还没有文件时，尝试扫描本地目录（本地静态服务器会返回目录列表）
+        return scanLocal().catch(function () { return []; }).then(function (local) {
+          return local.length ? { files: local, source: 'local' } : { files: [], source: 'github' };
+        });
+      })
+      .catch(function (err) {
+        if (cached && cached.files && cached.files.length) {
+          return { files: cached.files, source: 'github' };
+        }
+        return scanLocal().catch(function () { return []; }).then(function (local) {
+          if (local.length) return { files: local, source: 'local' };
+          throw err;
+        });
+      });
+  }
+
+  /* ---------- MIDI 解析 ---------- */
+
+  function readStr(dv, pos, len) {
+    var s = '';
+    for (var i = 0; i < len; i++) s += String.fromCharCode(dv.getUint8(pos + i));
+    return s;
+  }
+
+  function readVarInt(dv, pos, end) {
+    var value = 0, byte, count = 0;
+    do {
+      if (pos >= end || count++ > 4) return null;
+      byte = dv.getUint8(pos++);
+      value = (value << 7) | (byte & 0x7f);
+    } while (byte & 0x80);
+    return { value: value, pos: pos };
+  }
+
+  function decodeText(dv, start, end) {
+    var len = Math.max(0, end - start);
+    if (!len) return '';
+    var bytes = new Uint8Array(dv.buffer, dv.byteOffset + start, len);
+    var text = '';
+    try {
+      text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    } catch (e) { text = ''; }
+    if (!text || text.indexOf('\uFFFD') !== -1) {
+      try {
+        var gbk = new TextDecoder('gbk').decode(bytes);
+        if (gbk) text = gbk;
+      } catch (e) { /* 浏览器不支持 GBK 时保持 UTF-8 结果 */ }
+    }
+    return text.replace(/\u0000/g, '').trim();
+  }
+
+  function parseTrack(dv, start, end) {
+    var pos = start;
+    var tick = 0;
+    var running = 0;
+    var name = '';
+    var tempos = [];
+
+    while (pos < end) {
+      var delta = readVarInt(dv, pos, end);
+      if (!delta) break;
+      tick += delta.value;
+      pos = delta.pos;
+      if (pos >= end) break;
+
+      var byte = dv.getUint8(pos);
+      var status;
+      if (byte & 0x80) {
+        status = byte;
+        pos++;
+      } else {
+        if (!running) break;
+        status = running;
+      }
+      running = status < 0xF0 ? status : 0;
+
+      if (status === 0xFF) {
+        if (pos >= end) break;
+        var metaType = dv.getUint8(pos++);
+        var lengthInfo = readVarInt(dv, pos, end);
+        if (!lengthInfo) break;
+        pos = lengthInfo.pos;
+        var dataEnd = Math.min(pos + lengthInfo.value, end);
+        if (metaType === 0x03) {
+          name = decodeText(dv, pos, dataEnd);
+        } else if (metaType === 0x51 && dataEnd - pos >= 3) {
+          tempos.push({
+            tick: tick,
+            us: (dv.getUint8(pos) << 16) | (dv.getUint8(pos + 1) << 8) | dv.getUint8(pos + 2)
+          });
+        }
+        pos = dataEnd;
+        if (metaType === 0x2F) break;
+      } else if (status === 0xF0 || status === 0xF7) {
+        var sysex = readVarInt(dv, pos, end);
+        if (!sysex) break;
+        pos = sysex.pos + sysex.value;
+      } else if (status >= 0xF1 && status <= 0xFE) {
+        if (status === 0xF2) pos += 2;
+        else if (status === 0xF1 || status === 0xF3) pos += 1;
+      } else if ((status & 0xF0) === 0xC0 || (status & 0xF0) === 0xD0) {
+        pos += 1;
+      } else {
+        pos += 2;
+      }
+    }
+
+    return { name: name, endTick: tick, tempos: tempos };
+  }
+
+  function computeSeconds(tracks, division) {
+    var maxTick = 0;
+    var tempos = [];
+    for (var i = 0; i < tracks.length; i++) {
+      if (tracks[i].endTick > maxTick) maxTick = tracks[i].endTick;
+      for (var j = 0; j < tracks[i].tempos.length; j++) tempos.push(tracks[i].tempos[j]);
+    }
+    if (!maxTick) return 0;
+
+    // SMPTE 时间格式
+    if (division & 0x8000) {
+      var hi = division >> 8;
+      if (hi > 127) hi -= 256;
+      var fps = -hi;
+      var ticksPerFrame = division & 0xFF;
+      if (fps > 0 && ticksPerFrame > 0) return maxTick / (fps * ticksPerFrame);
+      return 0;
+    }
+
+    // 每四分音符 tick 数，按 tempo 事件累加
+    var tpq = division || 96;
+    tempos.sort(function (a, b) { return a.tick - b.tick; });
+    var seconds = 0;
+    var lastTick = 0;
+    var usPerQuarter = 500000;
+    for (var k = 0; k < tempos.length; k++) {
+      if (tempos[k].tick > maxTick) break;
+      seconds += (tempos[k].tick - lastTick) * (usPerQuarter / 1000000) / tpq;
+      lastTick = tempos[k].tick;
+      if (tempos[k].us > 0) usPerQuarter = tempos[k].us;
+    }
+    seconds += (maxTick - lastTick) * (usPerQuarter / 1000000) / tpq;
+    return seconds;
+  }
+
+  function parseMidi(buffer) {
+    var dv = new DataView(buffer);
+    if (dv.byteLength < 14 || readStr(dv, 0, 4) !== 'MThd') return null;
+
+    var headerLen = dv.getUint32(4);
+    if (headerLen < 6) headerLen = 6;
+    var format = dv.getUint16(8);
+    var declaredTracks = dv.getUint16(10);
+    var division = dv.getUint16(12);
+
+    var tracks = [];
+    var pos = 8 + headerLen;
+    var guard = 0;
+    while (pos + 8 <= dv.byteLength && guard++ < 1000) {
+      var id = readStr(dv, pos, 4);
+      var len = dv.getUint32(pos + 4);
+      var start = pos + 8;
+      var end = Math.min(start + len, dv.byteLength);
+      if (id === 'MTrk') tracks.push(parseTrack(dv, start, end));
+      pos = start + len;
+    }
+
+    var name = '';
+    for (var i = 0; i < tracks.length; i++) {
+      if (tracks[i].name) { name = tracks[i].name; break; }
+    }
+
+    return {
+      format: format,
+      trackCount: tracks.length || declaredTracks,
+      seconds: computeSeconds(tracks, division),
+      name: name
+    };
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function renderList(files, source) {
+    if (!files.length) {
+      statsEl.textContent = '暂无 MIDI 文件';
+      return;
+    }
+
+    var sizesKnown = files.every(function (f) { return typeof f.size === 'number'; });
+    var total = files.reduce(function (sum, f) { return sum + (f.size || 0); }, 0);
+    statsEl.textContent = '共 ' + files.length + ' 个文件'
+      + (sizesKnown ? ' · 总计 ' + formatSize(total) : '')
+      + (source === 'local' ? ' · 本地目录' : '');
+
+    root.innerHTML = files.map(function (f) {
+      var rel = f.path.slice(DIR.length + 1);
+      var fileName = rel.split('/').pop();
+      var baseName = fileName.replace(/\.[^.]+$/, '');
+      return '<article class="midi-item">'
+        + '<div class="midi-main">'
+        +   '<h2 class="midi-title">' + escapeHtml(baseName) + '</h2>'
+        +   '<p class="midi-file">' + escapeHtml(rel) + '</p>'
+        +   '<div class="midi-meta"><span>信息解析中…</span></div>'
+        + '</div>'
+        + '<a class="midi-download" href="../' + DIR + '/' + encodePath(rel) + '" download="' + escapeHtml(fileName) + '">下载</a>'
+        + '</article>';
+    }).join('');
+  }
+
+  function updateItem(el, file, rel, info, byteLength) {
+    var meta = el.querySelector('.midi-meta');
+    var size = (typeof file.size === 'number' && file.size > 0) ? file.size : byteLength;
+
+    if (!info) {
+      meta.innerHTML = '<span>' + escapeHtml(formatSize(size)) + '</span>'
+        + '<span class="midi-error">信息解析失败</span>';
+      return;
+    }
+
+    if (info.name) el.querySelector('.midi-title').textContent = info.name;
+
+    var parts = [];
+    if (info.format === 0) parts.push('Format 0 · 单轨');
+    else if (info.format === 1) parts.push('Format 1 · 多轨');
+    else if (info.format === 2) parts.push('Format 2 · 序列');
+    parts.push(info.trackCount + ' 轨');
+    var duration = formatDuration(info.seconds);
+    if (duration) parts.push(duration);
+    parts.push(formatSize(size));
+
+    meta.innerHTML = parts.map(function (part) {
+      return '<span>' + escapeHtml(part) + '</span>';
+    }).join('');
+  }
+
+  function fetchMidiBuffer(file) {
+    var rel = file.path.slice(DIR.length + 1);
+    var localUrl = '../' + DIR + '/' + encodePath(rel);
+    var rawUrl = 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + encodePath(file.path);
+
+    return fetch(localUrl)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.arrayBuffer();
+      })
+      .catch(function () {
+        return fetch(rawUrl).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer();
+        });
+      });
+  }
+
+  function parseOne(file, el) {
+    return fetchMidiBuffer(file)
+      .then(function (buffer) {
+        var rel = file.path.slice(DIR.length + 1);
+        updateItem(el, file, rel, parseMidi(buffer), buffer.byteLength);
+      })
+      .catch(function () {
+        var rel = file.path.slice(DIR.length + 1);
+        updateItem(el, file, rel, null);
+      });
+  }
+
+  function parseAll(files) {
+    var items = root.querySelectorAll('.midi-item');
+    var index = 0;
+    var limit = Math.min(4, files.length);
+
+    function next() {
+      if (index >= files.length) return Promise.resolve();
+      var current = index++;
+      return parseOne(files[current], items[current]).then(next);
+    }
+
+    var workers = [];
+    for (var i = 0; i < limit; i++) workers.push(next());
+    return Promise.all(workers);
+  }
+
+  /* ---------- 启动 ---------- */
+
+  loadFiles().then(function (result) {
+    renderList(result.files, result.source);
+    return parseAll(result.files);
+  }).catch(function (err) {
+    statsEl.textContent = '';
+    root.innerHTML = '<div class="midi-empty">无法获取 MIDI 目录索引：' + escapeHtml(err.message)
+      + '<br>可能是 GitHub API 访问受限，请稍后刷新；也可以直接访问 '
+      + '<a href="https://github.com/' + REPO + '/tree/' + BRANCH + '/' + DIR + '" target="_blank" rel="noopener">GitHub 目录</a>。'
+      + '<br>本地预览请通过 HTTP 服务器打开本页。</div>';
+  });
+})();
+</script>
+
+</body>
+</html>

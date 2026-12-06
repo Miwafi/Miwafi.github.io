@@ -13,6 +13,9 @@
     color: #111;
     -webkit-font-smoothing: antialiased;
     line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
   }
 
   .container {
@@ -56,6 +59,7 @@
 
   /* Main */
   main {
+    flex: 1;
     padding: 56px 0 80px;
   }
 
@@ -270,6 +274,7 @@
   <nav>
     <a href="/">首页</a>
     <a href="/archives/" class="active">归档</a>
+    <a href="/midi/">MIDI</a>
     <a href="/friends/">友链</a>
   </nav>
 </header>
