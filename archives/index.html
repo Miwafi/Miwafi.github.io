@@ -277,61 +277,9 @@
 <main class="container">
   <h1 class="page-title">归档</h1>
 
-  <div class="archive-year">
-    <h2 class="year-heading">2026</h2>
+  <div id="archiveRoot"></div>
 
-    <div class="archive-month" id="2026-08">
-      <h3 class="month-heading">8月</h3>
-
-      <div class="archive-entry">
-        <span class="archive-entry-date">08-16</span>
-        <span class="archive-entry-title">
-          <a href="/2026/08/16/WHY_Wired/">起源引擎的怪异感从何而来</a>
-        </span>
-        <span class="archive-entry-category">WafiWHY</span>
-      </div>
-
-      <div class="archive-entry">
-        <span class="archive-entry-date">08-15</span>
-        <span class="archive-entry-title">
-          <a href="/2026/08/15/Why_Neuro/">为什么是Neuro</a>
-        </span>
-        <span class="archive-entry-category">WafiWHY</span>
-      </div>
-
-      <div class="archive-entry">
-        <span class="archive-entry-date">08-15</span>
-        <span class="archive-entry-title">
-          <a href="/2026/08/15/INTERLOPER/">INTERLOPER ARG 完整解析</a>
-        </span>
-        <span class="archive-entry-category">ARG 解析</span>
-      </div>
-
-      <div class="archive-entry">
-        <span class="archive-entry-date">08-12</span>
-        <span class="archive-entry-title">
-          <a href="https://miwafi.github.io/2026/08/12/Driverdevelop/#more">Windows内核驱动食用教程</a>
-        </span>
-        <span class="archive-entry-category">教程</span>
-      </div>
-    </div>
-
-    <div class="archive-month" id="2026-07">
-      <h3 class="month-heading">7月</h3>
-
-      <div class="archive-entry">
-        <span class="archive-entry-date">07-27</span>
-        <span class="archive-entry-title">
-          <a href="https://miwafi.github.io/2026/07/27/SourceVRAD/#more">追寻起源引擎的光与影</a>
-        </span>
-        <span class="archive-entry-category">技术调查</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="archive-stats">
-    共 6 篇文章
-  </div>
+  <div class="archive-stats" id="archiveStats"></div>
 </main>
 
 <footer class="container">
@@ -354,12 +302,10 @@
 <aside class="sidebar" id="sidebar">
   <button class="sidebar-close" id="sidebarClose" aria-label="关闭侧边栏">✕</button>
   <h3>归档</h3>
-  <ul>
-    <li><a href="/archives/#2026-08">2026 年 8 月</a></li>
-    <li><a href="/archives/#2026-07">2026 年 7 月</a></li>
-  </ul>
+  <ul id="sidebarArchiveList"></ul>
 </aside>
 
+<script src="/resources/js/posts-index.js"></script>
 <script>
   (function() {
     var toggle = document.getElementById('sidebarToggle');
@@ -383,6 +329,49 @@
     overlay.addEventListener('click', closeSidebar);
   })();
 
+  (function() {
+    var posts = window.WAFILOG_POSTS_SORTED;
+
+    // 按年 -> 月分组
+    var years = {};
+    posts.forEach(function (p) {
+      var y = p.date.slice(0, 4);
+      var m = p.date.slice(5, 7);
+      (years[y] = years[y] || {})[m] = (years[y][m] || []).concat(p);
+    });
+
+    // 渲染归档
+    var root = document.getElementById('archiveRoot');
+    root.innerHTML = Object.keys(years).sort().reverse().map(function (y) {
+      var months = Object.keys(years[y]).sort().reverse().map(function (m) {
+        var entries = years[y][m].map(function (p) {
+          return '<div class="archive-entry">'
+            + '<span class="archive-entry-date">' + p.date.slice(5) + '</span>'
+            + '<span class="archive-entry-title"><a href="' + p.url + '">' + p.title + '</a></span>'
+            + '<span class="archive-entry-category">' + p.category + '</span>'
+            + '</div>';
+        }).join('');
+        return '<div class="archive-month" id="' + y + '-' + m + '">'
+          + '<h3 class="month-heading">' + parseInt(m, 10) + '月</h3>'
+          + entries
+          + '</div>';
+      }).join('');
+      return '<div class="archive-year">'
+        + '<h2 class="year-heading">' + y + '</h2>'
+        + months
+        + '</div>';
+    }).join('');
+
+    // 统计
+    document.getElementById('archiveStats').textContent = '共 ' + posts.length + ' 篇文章';
+
+    // 侧边栏月份索引
+    document.getElementById('sidebarArchiveList').innerHTML =
+      window.WAFILOG_MONTHS.map(function (ym) {
+        var y = ym.slice(0, 4), m = parseInt(ym.slice(5, 7), 10);
+        return '<li><a href="/archives/#' + ym + '">' + y + ' 年 ' + m + ' 月</a></li>';
+      }).join('');
+  })();
 </script>
 
 </body>

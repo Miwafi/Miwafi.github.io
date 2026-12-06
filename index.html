@@ -486,96 +486,16 @@
   <!-- Posts Section -->
   <div class="section-header">
     <h2>文章</h2>
-    <span class="section-count">6</span>
+    <span class="section-count" id="postCount"></span>
     <a href="/archives/" class="section-archive-link">查看全部 →</a>
   </div>
 
-  <div class="post-list">
-    <article class="post-item">
-      <div class="post-date">2026-08-16</div>
-      <div class="post-body">
-        <h3 class="post-title">
-          <a href="/2026/08/16/WHY_Wired/">起源引擎的怪异感从何而来</a>
-        </h3>
-        <p class="post-excerpt">任何在 Source 引擎游戏里待过足够久的人，都迟早会撞上那种感觉：某个瞬间，世界突然不对劲了。本文拆解这种"怪异感"的来源——物理引擎的"活物"幻觉、烘焙光照的"假永恒"、拟人未满的 NPC、以及边界之外的虚空。</p>
-        <div class="post-meta">
-          <span>预计阅读 8 分钟</span>
-          <span class="post-category">WafiWHY</span>
-        </div>
-      </div>
-    </article>
-
-    <article class="post-item">
-      <div class="post-date">2026-08-15</div>
-      <div class="post-body">
-        <h3 class="post-title">
-          <a href="/2026/08/15/Why_Neuro/">为什么是Neuro</a>
-        </h3>
-        <p class="post-excerpt">2026年1月，一个由代码驱动的虚拟主播在Twitch订阅马拉松中以超过16万的活跃订阅数登顶平台榜首。她没有脉搏，没有真实身体，却能实时与观众调侃、玩游戏、甚至探讨存在主义问题。为什么同样是LLM，Neuro-sama能让观众感受到"真实的灵魂"？</p>
-        <div class="post-meta">
-          <span>预计阅读 20 分钟</span>
-          <span class="post-category">WafiWHY</span>
-        </div>
-      </div>
-    </article>
-
-    <article class="post-item">
-      <div class="post-date">2026-08-15</div>
-      <div class="post-body">
-        <h3 class="post-title">
-          <a href="/2026/08/15/INTERLOPER/">INTERLOPER ARG 完整解析</a>
-        </h3>
-        <p class="post-excerpt">一个以 Source 引擎本身为舞台的 Alternate Reality Game（ARG）。它的"超自然现象"不是发生在游戏剧情里，而是发生在引擎的 demo 录制、地图编译、模型加载这些底层机制中。整个谜团围绕一个核心命题展开：Source 引擎的"虚空（Void）"一直在静默地记录和存储所有玩家的记忆。</p>
-        <div class="post-meta">
-          <span>预计阅读 25 分钟</span>
-          <span class="post-category">ARG 解析</span>
-        </div>
-      </div>
-    </article>
-
-    <article class="post-item">
-      <div class="post-date">2026-08-12</div>
-      <div class="post-body">
-        <h3 class="post-title">
-          <a href="https://miwafi.github.io/2026/08/12/Driverdevelop/#more">Windows内核驱动食用教程</a>
-        </h3>
-        <p class="post-excerpt">本文基于微软官方WDK文档与我的排错经验，覆盖VS2022 组件选择、WDK安装后ntddk.h找不到的根因与修复、最小 KMDF 驱动编写、编译部署与双机调试，所有步骤均可在 Windows 11 + VS2022 环境下复现。</p>
-        <div class="post-meta">
-          <span>预计阅读 6 分钟</span>
-          <span class="post-category">教程</span>
-        </div>
-      </div>
-    </article>
-
-    <article class="post-item">
-      <div class="post-date">2026-07-27</div>
-      <div class="post-body">
-        <h3 class="post-title">
-          <a href="https://miwafi.github.io/2026/07/27/SourceVRAD/#more">追寻起源引擎的光与影</a>
-        </h3>
-        <p class="post-excerpt">2004年，Valve发布了《半条命2》。这款游戏不仅在叙事和物理引擎上树立了新的标杆，其画面表现同样令人惊叹——这些静态场景中的光照，并非实时计算得出，而是由一个名为 VRAD 的命令行工具在编译阶段预先"烘焙"进去的。本文深入探索 VRAD 的技术原理，从辐射度算法到光子映射，揭示起源引擎光影背后的秘密。</p>
-        <div class="post-meta">
-          <span>预计阅读 8 分钟</span>
-          <span class="post-category">技术调查</span>
-        </div>
-      </div>
-    </article>
-  </div>
+  <div class="post-list" id="postList"></div>
 </main>
 
 <footer class="container">
   WafiLog
 </footer>
-
-<!-- Floating Ad -->
-<div class="float-ad" id="floatAd">
-  <button class="float-ad-close" id="floatAdClose" aria-label="关闭广告">✕</button>
-  <!-- 广告文案可在此修改 -->
-  <a href="https://miwafi.github.io/myad/csdll.html" target="_blank" rel="noopener">
-    <span class="float-ad-tag">宣传</span>
-    <span class="float-ad-text">要看看我写的CS2外部吗 →</span>
-  </a>
-</div>
 
 <!-- Sidebar Toggle -->
 <button class="sidebar-toggle" id="sidebarToggle" aria-label="打开侧边栏">
@@ -593,12 +513,10 @@
 <aside class="sidebar" id="sidebar">
   <button class="sidebar-close" id="sidebarClose" aria-label="关闭侧边栏">✕</button>
   <h3>归档</h3>
-  <ul>
-    <li><a href="/archives/#2026-08">2026 年 8 月</a></li>
-    <li><a href="/archives/#2026-07">2026 年 7 月</a></li>
-  </ul>
+  <ul id="sidebarArchiveList"></ul>
 </aside>
 
+<script src="/resources/js/posts-index.js"></script>
 <script>
   (function() {
     var toggle = document.getElementById('sidebarToggle');
@@ -623,19 +541,32 @@
   })();
 
   (function() {
-    var ad = document.getElementById('floatAd');
-    var close = document.getElementById('floatAdClose');
-    // 每个会话只显示一次
-    if (sessionStorage.getItem('floatAdShown')) {
-      ad.style.display = 'none';
-      return;
-    }
-    sessionStorage.setItem('floatAdShown', '1');
-    close.addEventListener('click', function() {
-      ad.style.display = 'none';
-    });
-  })();
+    var posts = window.WAFILOG_POSTS_SORTED;
 
+    // 文章列表
+    var list = document.getElementById('postList');
+    list.innerHTML = posts.map(function (p) {
+      return '<article class="post-item">'
+        + '<div class="post-date">' + p.date + '</div>'
+        + '<div class="post-body">'
+        + '<h3 class="post-title"><a href="' + p.url + '">' + p.title + '</a></h3>'
+        + '<p class="post-excerpt">' + p.excerpt + '</p>'
+        + '<div class="post-meta">'
+        + '<span>预计阅读 ' + p.minutes + ' 分钟</span>'
+        + '<span class="post-category">' + p.category + '</span>'
+        + '</div></div></article>';
+    }).join('');
+
+    // 文章数
+    document.getElementById('postCount').textContent = posts.length;
+
+    // 侧边栏月份索引
+    document.getElementById('sidebarArchiveList').innerHTML =
+      window.WAFILOG_MONTHS.map(function (ym) {
+        var y = ym.slice(0, 4), m = parseInt(ym.slice(5, 7), 10);
+        return '<li><a href="/archives/#' + ym + '">' + y + ' 年 ' + m + ' 月</a></li>';
+      }).join('');
+  })();
 </script>
 
 </body>
